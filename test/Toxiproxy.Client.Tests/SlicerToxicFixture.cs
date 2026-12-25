@@ -131,7 +131,7 @@
             });
 
             Assert.Equal("AverageSize", ex.PropertyName);
-            Assert.Contains("Average size must be a non-negative value", ex.Message, StringComparison.InvariantCulture);
+            Assert.Contains("Average size must be greater than 0", ex.Message, StringComparison.InvariantCulture);
         }
 
         [Fact]
@@ -179,7 +179,7 @@
             });
 
             Assert.Equal("SizeVariation", ex.PropertyName);
-            Assert.Contains("Size variation must be smaller than average size", ex.Message, StringComparison.InvariantCulture);
+            Assert.Contains("Size variation cannot be greater than average size", ex.Message, StringComparison.InvariantCulture);
         }
 
         [Fact]
@@ -204,6 +204,43 @@
 
             Assert.Equal("Delay", ex.PropertyName);
             Assert.Contains("Delay must be a non-negative value", ex.Message, StringComparison.InvariantCulture);
+        }
+
+        [Fact]
+        public async Task Should_ThrowException_WhenSettingZeroAverageSize_ForSlicerToxic()
+        {
+            Proxy proxy = await _client.ConfigureProxyAsync(cfg =>
+            {
+                cfg.Name = $"test_proxy_{Guid.NewGuid()}";
+                cfg.Listen = "127.0.0.1:11111";
+                cfg.Upstream = "example.org:80";
+            }, TestContext.Current.CancellationToken);
+
+            var ex = await Assert.ThrowsAsync<ToxicConfigurationException>(() =>
+                proxy.AddSlicerToxicAsync(cfg => cfg.AverageSize = 0, TestContext.Current.CancellationToken));
+
+            Assert.Equal("AverageSize", ex.PropertyName);
+        }
+
+        [Fact]
+        public async Task Should_AddSlicerToxic_WithSizeVariationEqualToAverageSize()
+        {
+            Proxy proxy = await _client.ConfigureProxyAsync(cfg =>
+            {
+                cfg.Name = $"test_proxy_{Guid.NewGuid()}";
+                cfg.Listen = "127.0.0.1:11111";
+                cfg.Upstream = "example.org:80";
+            }, TestContext.Current.CancellationToken);
+
+            SlicerToxic sut = await proxy.AddSlicerToxicAsync(cfg =>
+            {
+                cfg.AverageSize = 64;
+                cfg.SizeVariation = 64;
+            }, TestContext.Current.CancellationToken);
+
+            var createdToxic = await proxy.GetToxicAsync<SlicerToxic>(sut.Name, TestContext.Current.CancellationToken);
+            Assert.NotNull(createdToxic);
+            Assert.Equal(64, createdToxic.SizeVariation);
         }
 
         public ValueTask InitializeAsync() => ValueTask.CompletedTask;

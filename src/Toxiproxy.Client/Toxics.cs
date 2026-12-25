@@ -173,9 +173,9 @@ namespace Toxiproxy.Client
             get => GetAttribute<int>("average_size");
             set
             {
-                if (value < 0)
+                if (value <= 0)
                 {
-                    throw new ToxicConfigurationException(nameof(AverageSize), "Average size must be a non-negative value.");
+                    throw new ToxicConfigurationException(nameof(AverageSize), "Average size must be greater than 0.");
                 }
 
                 Attributes["average_size"] = value;
@@ -183,7 +183,7 @@ namespace Toxiproxy.Client
         }
 
         /// <summary>
-        /// Variation in bytes of an average packet (should be smaller than <see cref="AverageSize"/>).
+        /// Variation in bytes of an average packet (cannot be greater than <see cref="AverageSize"/>).
         /// </summary>
         public int SizeVariation 
         { 
@@ -195,9 +195,9 @@ namespace Toxiproxy.Client
                     throw new ToxicConfigurationException(nameof(SizeVariation), "Size variation must be a non-negative value.");
                 }
 
-                if (value >= AverageSize)
+                if (value > AverageSize)
                 {
-                    throw new ToxicConfigurationException(nameof(SizeVariation), $"Size variation must be smaller than average size ({AverageSize}).");
+                    throw new ToxicConfigurationException(nameof(SizeVariation), $"Size variation cannot be greater than average size ({AverageSize}).");
                 }
 
                 Attributes["size_variation"] = value;
