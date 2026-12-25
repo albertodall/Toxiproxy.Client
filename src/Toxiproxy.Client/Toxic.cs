@@ -12,7 +12,6 @@ namespace Toxiproxy.Client
         /// <inheritdoc />
         protected Toxic(string toxicType)
         {
-            Name = $"{toxicType}_{Stream}";
             Type = toxicType;
         }
 
@@ -29,11 +28,11 @@ namespace Toxiproxy.Client
         /// Name of the toxic.
         /// </summary>
         /// <remarks>
-        /// The name must be unique per proxy.
+        /// The name must be unique per proxy. If not set, it defaults to [type]_[stream].
         /// </remarks>
-        public string Name 
+        public string Name
         {
-            get => field;
+            get => field ?? $"{Type}_{Stream}";
             set => field = !string.IsNullOrEmpty(value) 
                 ? value 
                 : throw new ToxicConfigurationException(nameof(Name), "You must provide a name for the toxic.");
