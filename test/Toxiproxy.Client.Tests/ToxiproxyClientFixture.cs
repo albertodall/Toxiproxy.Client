@@ -3,7 +3,7 @@ namespace Toxiproxy.Client.Tests
     public sealed class ToxiproxyClientFixture : IClassFixture<ToxiproxyFixture>, IAsyncLifetime
     {
         // Version of the Toxiproxy server used in tests, See Docker compose file
-        public const string Server_Version = "2.12.0";
+        public const string Server_Version = "2.13.0";
 
         private readonly ToxiproxyClient _sut;
 
