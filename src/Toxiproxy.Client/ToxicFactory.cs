@@ -14,6 +14,7 @@
         public const string Slicer = "slicer";
         public const string LimitData = "limit_data";
         public const string ResetPeer = "reset_peer";
+        public const string PacketLoss = "packet_loss";
     }
 
     internal static class ToxicFactory
@@ -30,6 +31,7 @@
                 ToxicType.Slicer => new SlicerToxic(configuration),
                 ToxicType.LimitData => new LimitDataToxic(configuration),
                 ToxicType.ResetPeer => new ResetPeerToxic(configuration),
+                ToxicType.PacketLoss => new PacketLossToxic(configuration),
                 _ => throw new ToxicConfigurationException(nameof(configuration.Type), $"Unknown toxic type: {toxicType}")
             };
         }

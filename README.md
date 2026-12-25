@@ -185,6 +185,13 @@ ResetPeerToxic resetPeer = await redisProxy.AddResetPeerToxicAsync(cfg =>
 {
     cfg.Timeout = 2000;
 });
+
+// Drops 10% of the data chunks, plus 30% more after a dropped one (requires server 2.13.0 or later)
+PacketLossToxic packetLoss = await redisProxy.AddPacketLossToxicAsync(cfg =>
+{
+    cfg.LossRate = 0.1f;
+    cfg.Correlation = 0.3f;
+});
 ```
 
 Every toxic also has a `Name`, which must be unique within its proxy, and a `Toxicity`, the probability (from `0.0` to `1.0`, the default) that it is applied to a connection.

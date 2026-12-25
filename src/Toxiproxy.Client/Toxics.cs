@@ -287,4 +287,54 @@ namespace Toxiproxy.Client
             }
         }
     }
+
+    /// <summary>
+    /// Implementation of the "packet_loss" toxic.
+    /// <see href="https://github.com/Shopify/toxiproxy?tab=readme-ov-file#packet_loss"/>
+    /// Randomly drops chunks flowing through the proxy simulating flaky Wi-Fi, mobile, or satellite network conditions.
+    /// </summary>
+    public sealed class PacketLossToxic : Toxic
+    {
+        internal PacketLossToxic()
+            : base(ToxicType.PacketLoss)
+        { }
+
+        internal PacketLossToxic(ToxicConfiguration configuration)
+            : base(configuration)
+        { }
+
+        /// <summary>
+        /// Probability, between 0.0 and 1.0, that a chunk is dropped (default 0.0).
+        /// </summary>
+        public float LossRate
+        {
+            get => GetAttribute<float>("loss_rate");
+            set
+            {
+                if (value < 0.0f || value > 1.0f)
+                {
+                    throw new ToxicConfigurationException(nameof(LossRate), "LossRate must be a value between 0.0 and 1.0.");
+                }
+
+                Attributes["loss_rate"] = value;
+            }
+        }
+
+        /// <summary>
+        /// Extra drop probability when the previous chunk was dropped, modeling burst loss (default 0.0).
+        /// </summary>
+        public float Correlation
+        {
+            get => GetAttribute<float>("correlation");
+            set
+            {
+                if (value < 0.0f || value > 1.0f)
+                {
+                    throw new ToxicConfigurationException(nameof(Correlation), "Correlation must be a value between 0.0 and 1.0.");
+                }
+
+                Attributes["correlation"] = value;
+            }
+        }
+    }
 }

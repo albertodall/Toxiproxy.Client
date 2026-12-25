@@ -279,6 +279,20 @@ namespace Toxiproxy.Client
         }
 
         /// <summary>
+        /// Configures a <see cref="PacketLossToxic"/> on the <see cref="Proxy"/>.
+        /// Requires Toxiproxy server 2.13.0 or later.
+        /// </summary>
+        /// <param name="config">Toxic configuration.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The <see cref="PacketLossToxic"/>.</returns>
+        public async Task<PacketLossToxic> AddPacketLossToxicAsync(Action<PacketLossToxic> config, CancellationToken cancellationToken = default)
+        {
+            PacketLossToxic toxic = new();
+            config(toxic);
+            return (PacketLossToxic)await CreateToxicAsync(toxic, cancellationToken);
+        }
+
+        /// <summary>
         /// Checks all proxy parameters to ensure they are valid.
         /// </summary>
         /// <exception cref="ProxyConfigurationException"></exception>
