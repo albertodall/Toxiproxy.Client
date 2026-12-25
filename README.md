@@ -42,8 +42,10 @@ dotnet add package Toxiproxy.Client
 You need a Toxiproxy server running. Download it from the [official releases page](https://github.com/Shopify/toxiproxy/releases) or spin up a Docker container:
 
 ```bash
-docker run -d -it ghcr.io/shopify/toxiproxy:latest
+docker run -d -p 8474:8474 -p 11433:11433 -p 16379:16379 ghcr.io/shopify/toxiproxy:latest
 ```
+
+Port `8474` is the Toxiproxy HTTP API; the other ones are used by the proxies in the examples below. Publish one port for each proxy you need to reach from outside the container.
 
 The library supports Toxiproxy server from version 2.0.0 onwards.
 
@@ -100,6 +102,18 @@ or bring it back up:
 await redisProxy.EnableAsync();
 ```
 
+### Retrieving proxies
+
+You can get all the proxies configured on the server, or a single one by name:
+
+```csharp
+IReadOnlyList<Proxy> proxies = await client.GetProxiesAsync();
+
+Proxy? proxy = await client.GetProxyAsync("redis_proxy"); // null if it does not exist
+```
+
+The toxics active on a retrieved proxy are listed in its `Toxics` property.
+
 ### Adding toxics
 
 Once we have a proxy configured, we can add _toxics_ to it, and tamper the connection in some way.  
@@ -133,6 +147,52 @@ BandwidthToxic bandwidth = await mssqlProxy.AddBandwidthToxicAsync(cfg =>
 });
 ```
 
+The other supported toxics are added the same way:
+
+```csharp
+// Delays the closing of the TCP socket by 500 ms
+SlowCloseToxic slowClose = await redisProxy.AddSlowCloseToxicAsync(cfg =>
+{
+    cfg.Delay = 500;
+});
+
+// Slices data into packets of 64 +/- 32 bytes, delayed by 10 microseconds each
+SlicerToxic slicer = await redisProxy.AddSlicerToxicAsync(cfg =>
+{
+    cfg.AverageSize = 64;   // must be set before SizeVariation
+    cfg.SizeVariation = 32;
+    cfg.Delay = 10;
+});
+
+// Closes the connection after 1024 bytes have been transmitted
+LimitDataToxic limitData = await redisProxy.AddLimitDataToxicAsync(cfg =>
+{
+    cfg.Bytes = 1024;
+});
+
+// Resets the TCP connection after 2 seconds
+ResetPeerToxic resetPeer = await redisProxy.AddResetPeerToxicAsync(cfg =>
+{
+    cfg.Timeout = 2000;
+});
+```
+
+Every toxic also has a `Name`, which must be unique within its proxy, and a `Toxicity`, the probability (from `0.0` to `1.0`, the default) that it is applied to a connection.
+
+### Reading and updating toxics
+
+A toxic can be read from the server by name, then changed and sent back:
+
+```csharp
+LatencyToxic? current = await mssqlProxy.GetToxicAsync<LatencyToxic>(latency.Name); // null if it does not exist
+
+if (current is not null)
+{
+    current.Latency = 2000;
+    await mssqlProxy.UpdateToxicAsync(current);
+}
+```
+
 ### Removing toxics
 
 Toxics on a proxy can be removed this way:
@@ -161,6 +221,22 @@ await client.ResetAsync();
 ```
 
 When you _reset_ a server, you enable all proxies on the server and remove all active toxics on all proxies.
+
+### Handling errors
+
+Errors raised by the library derive from `ToxiproxyException`, for example when the server is unreachable or a proxy with the same name already exists.  
+Invalid settings raise `ProxyConfigurationException` or `ToxicConfigurationException`, whose `PropertyName` tells which value is wrong:
+
+```csharp
+try
+{
+    await redisProxy.AddLatencyToxicAsync(cfg => cfg.Latency = -1);
+}
+catch (ToxicConfigurationException ex)
+{
+    Console.WriteLine($"{ex.PropertyName}: {ex.Message}");
+}
+```
 
 ## Code sample
 
