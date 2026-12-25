@@ -8,6 +8,15 @@ services:
       - "8474:8474"   # Toxiproxy API
       - "8666-8676:8666-8676" # Proxy ports
 
+  toxiproxy-auth:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    container_name: toxiproxy-auth
+    environment:
+      - LOG_LEVEL=debug
+      - TOXIPROXY_AUTH_TOKEN=test-token
+    ports:
+      - "8475:8474"   # Toxiproxy API
+
   toxiproxy-250:
     image: ghcr.io/shopify/toxiproxy:2.5.0
     container_name: toxiproxy-250

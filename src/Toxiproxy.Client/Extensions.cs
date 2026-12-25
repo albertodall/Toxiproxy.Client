@@ -37,24 +37,5 @@
                 };
             }
         }
-
-        private static readonly HttpMethod PatchHttpMethod = new("PATCH");
-
-        extension(HttpClient httpClient)
-        {
-            public Task<HttpResponseMessage> PatchAsync(string requestUri, HttpContent content, CancellationToken cancellationToken = default)
-            {
-                return httpClient.PatchAsync(new Uri(requestUri, UriKind.Absolute), content, cancellationToken);
-            }
-
-            private Task<HttpResponseMessage> PatchAsync(Uri requestUri, HttpContent content, CancellationToken cancellationToken = default)
-            {
-                HttpRequestMessage request = new(PatchHttpMethod, requestUri)
-                {
-                    Content = content
-                };
-                return httpClient.SendAsync(request, cancellationToken);
-            }
-        }
     }
 }

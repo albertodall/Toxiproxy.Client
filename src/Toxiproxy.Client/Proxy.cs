@@ -127,7 +127,7 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await ToxiproxyClient.HttpClient.GetAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{name}", cancellationToken);
+                var response = await _client.SendAsync(HttpMethod.Get, $"/proxies/{Name}/toxics/{name}", cancellationToken: cancellationToken);
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     return null;
@@ -157,15 +157,7 @@ namespace Toxiproxy.Client
                 var toxicConfig = JsonSerializer.Serialize(toxic.GetConfiguration(), JsonOptions.Default);
                 var content = new StringContent(toxicConfig, Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response;
-                if (ServerRequiresHttpPatchForProxyUpdates)
-                {
-                    response = await ToxiproxyClient.HttpClient.PatchAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{toxic.Name}", content, cancellationToken);
-                }
-                else
-                {
-                    response = await ToxiproxyClient.HttpClient.PostAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{toxic.Name}", content, cancellationToken);
-                }
+                var response = await _client.SendAsync(UpdateHttpMethod, $"/proxies/{Name}/toxics/{toxic.Name}", content, cancellationToken);
 
                 response.EnsureSuccessStatusCode();
             }
@@ -185,7 +177,7 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await ToxiproxyClient.HttpClient.DeleteAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{toxic.Name}", cancellationToken);
+                var response = await _client.SendAsync(HttpMethod.Delete, $"/proxies/{Name}/toxics/{toxic.Name}", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
                 await GetActiveToxicsAsync(cancellationToken);
             }
@@ -315,15 +307,7 @@ namespace Toxiproxy.Client
                 var json = JsonSerializer.Serialize(this.GetConfiguration(), JsonOptions.Default);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response;
-                if (ServerRequiresHttpPatchForProxyUpdates)
-                {
-                    response = await ToxiproxyClient.HttpClient.PatchAsync($"{_client.BaseUrl}/proxies/{Name}", content, cancellationToken);
-                }
-                else
-                {
-                    response = await ToxiproxyClient.HttpClient.PostAsync($"{_client.BaseUrl}/proxies/{Name}", content, cancellationToken);
-                }
+                var response = await _client.SendAsync(UpdateHttpMethod, $"/proxies/{Name}", content, cancellationToken);
 
                 response.EnsureSuccessStatusCode();
             }
@@ -335,7 +319,7 @@ namespace Toxiproxy.Client
 
         private async Task GetActiveToxicsAsync(CancellationToken cancellationToken = default)
         {
-            var response = await ToxiproxyClient.HttpClient.GetAsync($"{_client.BaseUrl}/proxies/{Name}/toxics", cancellationToken);
+            var response = await _client.SendAsync(HttpMethod.Get, $"/proxies/{Name}/toxics", cancellationToken: cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var json = await response.Content.ReadAsStringAsync();
@@ -354,7 +338,7 @@ namespace Toxiproxy.Client
 
             try
             {
-                var response = await ToxiproxyClient.HttpClient.PostAsync($"{_client.BaseUrl}/proxies/{Name}/toxics", content, cancellationToken);
+                var response = await _client.SendAsync(HttpMethod.Post, $"/proxies/{Name}/toxics", content, cancellationToken);
                 response.EnsureSuccessStatusCode();
                 await GetActiveToxicsAsync(cancellationToken);
             }
@@ -410,11 +394,11 @@ namespace Toxiproxy.Client
         /// and we can support both ways without breaking.
         /// <see href="https://github.com/Shopify/toxiproxy/blob/main/CHANGELOG.md#260---2023-08-22">See Toxiproxy changelog.</see>
         /// </summary>
-        /// <returns>Returns <see langword="true"/> if server version is 2.6.0 or above.</returns>
+        /// <returns>Returns PATCH if server version is 2.6.0 or above, POST otherwise.</returns>
         /// <remarks>
         /// The version check is needed, because if you use HTTP PATCH method on servers below 2.6.0, you get a "405 Method Not Allowed" response.
         /// </remarks>
-        private bool ServerRequiresHttpPatchForProxyUpdates => !(new Version(_client.ServerVersion).CompareTo(new Version("2.6.0")) < 0);
+        private HttpMethod UpdateHttpMethod => new Version(_client.ServerVersion) < new Version("2.6.0") ? HttpMethod.Post : new HttpMethod("PATCH");
     }
 
     /// <summary>

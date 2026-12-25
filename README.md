@@ -64,6 +64,16 @@ otherwise, you can pass specific _hostname_ and _port_ parameters of the server 
 ToxiproxyClient client = await ToxiproxyClient.ConnectAsync("my-toxiproxy.domain.local", 8474);
 ```
 
+### Authentication
+
+From version 2.13.0, a Toxiproxy server started with the `TOXIPROXY_AUTH_TOKEN` environment variable requires that token on every request. Pass it when connecting:
+
+```csharp
+ToxiproxyClient client = await ToxiproxyClient.ConnectAsync("my-toxiproxy.domain.local", 8474, "my-token");
+```
+
+The token travels unencrypted over HTTP, so use it on trusted networks only.
+
 ### Creating a proxy on the server
 
 Once you have a client connection, you can use Toxiproxy to proxy another service on the network.  

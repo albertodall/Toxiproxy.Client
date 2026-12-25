@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
@@ -14,10 +15,12 @@ namespace Toxiproxy.Client
     {
         private static readonly Version MinimumSupportedVersion = new("2.0.0");
 
-        private ToxiproxyClient(string baseUrl, string serverVersion)
+        private readonly string _authToken;
+
+        private ToxiproxyClient(string baseUrl, string authToken)
         {
             BaseUrl = baseUrl;
-            ServerVersion = serverVersion;
+            _authToken = authToken.Trim();
         }
 
         /// <summary>
@@ -29,20 +32,38 @@ namespace Toxiproxy.Client
         /// <returns>The <see cref="ToxiproxyClient"/> instance that interacts with the connected server.</returns>
         /// <exception cref="JsonException">Thrown if there are issues in detecting the server version.</exception>
         /// <exception cref="ToxiproxyException">Thrown if the connection to the Toxiproxy server fails or if the server version is not supported.</exception>
-        public static async Task<ToxiproxyClient> ConnectAsync(string hostName = "localhost", int port = 8474, CancellationToken cancellationToken = default)
+        public static Task<ToxiproxyClient> ConnectAsync(string hostName = "localhost", int port = 8474, CancellationToken cancellationToken = default)
+        {
+            return ConnectAsync(hostName, port, string.Empty, cancellationToken);
+        }
+
+        /// <summary>
+        /// Connects to a Toxiproxy server that requires token authentication.
+        /// </summary>
+        /// <param name="hostName">The hostname of the Toxiproxy server.</param>
+        /// <param name="port">The port number of the Toxiproxy server.</param>
+        /// <param name="authToken">The token the server was started with, through the <c>TOXIPROXY_AUTH_TOKEN</c> variable. If blank, no token is sent.</param>
+        /// <param name="cancellationToken">The cancellation token.</param>
+        /// <returns>The <see cref="ToxiproxyClient"/> instance that interacts with the connected server.</returns>
+        /// <exception cref="JsonException">Thrown if there are issues in detecting the server version.</exception>
+        /// <exception cref="ToxiproxyException">Thrown if the connection or the authentication fails, or if the server version is not supported.</exception>
+        /// <remarks>
+        /// Token authentication is available from Toxiproxy 2.13.0. The token is sent unencrypted over HTTP.
+        /// </remarks>
+        public static async Task<ToxiproxyClient> ConnectAsync(string hostName, int port, string authToken, CancellationToken cancellationToken = default)
         {
             string baseUrl = $"http://{hostName}:{port}";
-            string version;
+            var client = new ToxiproxyClient(baseUrl, authToken);
 
             try
             {
-                var response = await HttpClient.GetAsync($"{baseUrl}/version", cancellationToken);
+                var response = await client.SendAsync(HttpMethod.Get, "/version", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
 
                 var json = await response.Content.ReadAsStringAsync();
                 var serverVersion = JsonSerializer.Deserialize<Version>(json, JsonOptions.Default);
 
-                version = (serverVersion, MinimumSupportedVersion) switch
+                client.ServerVersion = (serverVersion, MinimumSupportedVersion) switch
                 {
                     (null, _) => throw new JsonException("Failed to deserialize server version data."),
                     (Version current, Version supported) 
@@ -55,7 +76,7 @@ namespace Toxiproxy.Client
                 throw new ToxiproxyException($"Unable to connect to Toxiproxy server at {baseUrl}.", ex);
             }
 
-            return new ToxiproxyClient(baseUrl, version);
+            return client;
         }
 
         /// <summary>
@@ -66,7 +87,7 @@ namespace Toxiproxy.Client
         /// <summary>
         /// Version of the Toxiproxy server we are connected to.
         /// </summary>
-        public string ServerVersion { get; private set; }
+        public string ServerVersion { get; private set; } = string.Empty;
 
         /// <summary>
         /// HttpClient instance used for all communications with the Toxiproxy server.
@@ -74,7 +95,7 @@ namespace Toxiproxy.Client
         /// <remarks>
         /// <see href="https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines"/>
         /// </remarks>
-        internal static readonly HttpClient HttpClient = new()
+        private static readonly HttpClient HttpClient = new()
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
@@ -96,7 +117,7 @@ namespace Toxiproxy.Client
                 var json = JsonSerializer.Serialize(newProxy.GetConfiguration(), JsonOptions.Default);
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                var response = await HttpClient.PostAsync($"{BaseUrl}/proxies", content, cancellationToken);
+                var response = await SendAsync(HttpMethod.Post, "/proxies", content, cancellationToken);
                 if (response.StatusCode == HttpStatusCode.Conflict)
                 {
                     throw new ToxiproxyException($"Proxy with name '{newProxy.Name}' already exists");
@@ -121,7 +142,7 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await HttpClient.GetAsync($"{BaseUrl}/proxies", cancellationToken);
+                var response = await SendAsync(HttpMethod.Get, "/proxies", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
 
                 var json = await response.Content.ReadAsStringAsync();
@@ -151,7 +172,7 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await HttpClient.GetAsync($"{BaseUrl}/proxies/{name}", cancellationToken);
+                var response = await SendAsync(HttpMethod.Get, $"/proxies/{name}", cancellationToken: cancellationToken);
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     return null;
@@ -181,7 +202,7 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await HttpClient.DeleteAsync($"{BaseUrl}/proxies/{proxy.Name}", cancellationToken);
+                var response = await SendAsync(HttpMethod.Delete, $"/proxies/{proxy.Name}", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
             }
             catch (HttpRequestException ex)
@@ -202,13 +223,33 @@ namespace Toxiproxy.Client
         {
             try
             {
-                var response = await HttpClient.PostAsync($"{BaseUrl}/reset", null, cancellationToken);
+                var response = await SendAsync(HttpMethod.Post, "/reset", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
             }
             catch (HttpRequestException ex)
             {
                 throw new ToxiproxyException($"Failed to reset Toxiproxy server at {BaseUrl}", ex);
             }
+        }
+
+        // The token is set per request because the HttpClient is shared by all instances.
+        internal async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null, CancellationToken cancellationToken = default)
+        {
+            using var request = new HttpRequestMessage(method, $"{BaseUrl}{path}") { Content = content };
+            if (_authToken.Length > 0)
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authToken);
+            }
+
+            var response = await HttpClient.SendAsync(request, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                throw new ToxiproxyException(_authToken.Length == 0
+                    ? $"Toxiproxy server at {BaseUrl} requires an authentication token."
+                    : $"Toxiproxy server at {BaseUrl} rejected the authentication token.");
+            }
+
+            return response;
         }
     }
 }
