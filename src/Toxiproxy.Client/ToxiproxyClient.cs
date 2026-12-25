@@ -156,6 +156,7 @@ namespace Toxiproxy.Client
                 {
                     return null;
                 }
+                response.EnsureSuccessStatusCode();
 
                 var json = await response.Content.ReadAsStringAsync();
                 var proxyConfiguration = JsonSerializer.Deserialize<ProxyConfiguration>(json, JsonOptions.Default);
@@ -175,12 +176,13 @@ namespace Toxiproxy.Client
         /// </summary>
         /// <param name="proxy">The <see cref="Proxy"/> to delete.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
-        /// <exception cref="ToxiproxyException">Thrown if there is an error while connecting to the server.</exception>
-        public Task DeleteProxyAsync(Proxy proxy, CancellationToken cancellationToken = default)
+        /// <exception cref="ToxiproxyException">Thrown if the server cannot be reached or the proxy cannot be deleted.</exception>
+        public async Task DeleteProxyAsync(Proxy proxy, CancellationToken cancellationToken = default)
         {
             try
             {
-                return HttpClient.DeleteAsync($"{BaseUrl}/proxies/{proxy.Name}", cancellationToken);
+                var response = await HttpClient.DeleteAsync($"{BaseUrl}/proxies/{proxy.Name}", cancellationToken);
+                response.EnsureSuccessStatusCode();
             }
             catch (HttpRequestException ex)
             {

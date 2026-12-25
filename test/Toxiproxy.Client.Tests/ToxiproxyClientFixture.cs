@@ -87,6 +87,21 @@ namespace Toxiproxy.Client.Tests
         }
 
         [Fact]
+        public async Task Client_ShouldThrowException_WhenDeletingNonExistingProxy()
+        {
+            Proxy proxy = await _sut.ConfigureProxyAsync(cfg =>
+            {
+                cfg.Name = $"test_proxy_{Guid.NewGuid()}";
+                cfg.Listen = "127.0.0.1:11111";
+                cfg.Upstream = "example.org:80";
+            }, TestContext.Current.CancellationToken);
+
+            await _sut.DeleteProxyAsync(proxy, TestContext.Current.CancellationToken);
+
+            await Assert.ThrowsAsync<ToxiproxyException>(() => _sut.DeleteProxyAsync(proxy, TestContext.Current.CancellationToken));
+        }
+
+        [Fact]
         public async Task Client_ShouldRetrieveAllProxies_WhenServerHasProxies()
         {
             Proxy proxy1 = await _sut.ConfigureProxyAsync(cfg =>

@@ -122,17 +122,26 @@ namespace Toxiproxy.Client
         /// <param name="name">Name of the <see cref="Toxic"/> we're interested in.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>The instance of the <see cref="Toxic"/> configured on the server, or <see langword="null"/> if the toxic with the specified name does not exist.</returns>
+        /// <exception cref="ToxiproxyException">Thrown if the server cannot be reached or returns an error.</exception>
         public async Task<T?> GetToxicAsync<T>(string name, CancellationToken cancellationToken = default) where T : Toxic
         {
-            var response = await ToxiproxyClient.HttpClient.GetAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{name}", cancellationToken);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            try
             {
-                return null;
-            }
+                var response = await ToxiproxyClient.HttpClient.GetAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{name}", cancellationToken);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return null;
+                }
+                response.EnsureSuccessStatusCode();
 
-            var json = await response.Content.ReadAsStringAsync();
-            var toxicData = JsonSerializer.Deserialize<ToxicConfiguration>(json, JsonOptions.Default);
-            return ToxicFactory.CreateToxic<T>(toxicData!);
+                var json = await response.Content.ReadAsStringAsync();
+                var toxicData = JsonSerializer.Deserialize<ToxicConfiguration>(json, JsonOptions.Default);
+                return ToxicFactory.CreateToxic<T>(toxicData!);
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new ToxiproxyException($"Failed to retrieve toxic '{name}' on proxy '{Name}'", ex);
+            }
         }
 
         /// <summary>
@@ -176,7 +185,8 @@ namespace Toxiproxy.Client
         {
             try
             {
-                await ToxiproxyClient.HttpClient.DeleteAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{toxic.Name}", cancellationToken);
+                var response = await ToxiproxyClient.HttpClient.DeleteAsync($"{_client.BaseUrl}/proxies/{Name}/toxics/{toxic.Name}", cancellationToken);
+                response.EnsureSuccessStatusCode();
                 await GetActiveToxicsAsync(cancellationToken);
             }
             catch (HttpRequestException ex)
