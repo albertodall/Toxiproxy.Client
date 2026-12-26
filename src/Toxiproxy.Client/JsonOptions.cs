@@ -8,6 +8,7 @@ namespace Toxiproxy.Client
     [JsonSerializable(typeof(ToxicConfiguration[]))]
     [JsonSerializable(typeof(Version))]
     [JsonSerializable(typeof(int))]
+    [JsonSerializable(typeof(JsonElement))]
     internal sealed partial class SourceGenerationContext : JsonSerializerContext { }
 
     /// <summary>
