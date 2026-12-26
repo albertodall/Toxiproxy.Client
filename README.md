@@ -1,5 +1,8 @@
 # Toxiproxy.Client
 
+[![NuGet](https://img.shields.io/nuget/v/Toxiproxy.Client)](https://www.nuget.org/packages/Toxiproxy.Client)
+![Build status](https://img.shields.io/github/check-runs/albertodall/Toxiproxy.Client/main?label=build&nameFilter=Toxiproxy.Client%20%28Build%20and%20test%20Build%20library%20and%20run%20tests%29)
+
 A [.NET Standard 2.0](https://learn.microsoft.com/en-us/dotnet/standard/net-standard?tabs=net-standard-2-0) library for interacting with [Shopify's Toxiproxy](https://github.com/Shopify/toxiproxy), a TCP proxy for simulating network conditions and chaos testing.  
 
 ## About
