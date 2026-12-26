@@ -37,4 +37,8 @@
     <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Toxiproxy.Client.Tests" />
+  </ItemGroup>
+
 </Project>

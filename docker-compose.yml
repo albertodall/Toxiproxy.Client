@@ -17,15 +17,6 @@ services:
     ports:
       - "8475:8474"   # Toxiproxy API
 
-  toxiproxy-250:
-    image: ghcr.io/shopify/toxiproxy:2.5.0
-    container_name: toxiproxy-250
-    environment:
-      - LOG_LEVEL=debug
-    ports:
-      - "8574:8474"   # Toxiproxy API
-      - "8766-8776:8766-8776" # Proxy ports
-
   toxiproxy-121:
     build:
       context: test/legacy-toxiproxy
@@ -45,3 +36,20 @@ services:
     container_name: toxiproxy-200
     ports:
       - "8520:8474"   # Toxiproxy API
+
+  toxiproxy-250:
+    image: ghcr.io/shopify/toxiproxy:2.5.0
+    container_name: toxiproxy-250
+    environment:
+      - LOG_LEVEL=debug
+    ports:
+      - "8574:8474"   # Toxiproxy API
+      - "8766-8776:8766-8776" # Proxy ports
+
+  toxiproxy-260:
+    image: ghcr.io/shopify/toxiproxy:2.6.0
+    container_name: toxiproxy-260
+    environment:
+      - LOG_LEVEL=debug
+    ports:
+      - "8526:8474"   # Toxiproxy API

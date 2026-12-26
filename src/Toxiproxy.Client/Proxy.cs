@@ -412,7 +412,7 @@ namespace Toxiproxy.Client
         /// <remarks>
         /// The version check is needed, because if you use HTTP PATCH method on servers below 2.6.0, you get a "405 Method Not Allowed" response.
         /// </remarks>
-        private HttpMethod UpdateHttpMethod => new Version(_client.ServerVersion) < new Version("2.6.0") ? HttpMethod.Post : new HttpMethod("PATCH");
+        internal HttpMethod UpdateHttpMethod => new Version(_client.ServerVersion) < new Version("2.6.0") ? HttpMethod.Post : new HttpMethod("PATCH");
     }
 
     /// <summary>
