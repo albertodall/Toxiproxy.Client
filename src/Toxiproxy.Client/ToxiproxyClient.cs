@@ -232,13 +232,15 @@ namespace Toxiproxy.Client
         }
 
         /// <summary>
-        /// Parses the version returned by the server: servers below 2.6.0 send plain text instead of JSON.
+        /// Parses the version returned by the server: servers below 2.6.0 send plain text instead of JSON,
+        /// while 2.6.0 appends a literal "\n" to the JSON.
         /// </summary>
         private static Version? ParseServerVersion(string body)
         {
             if (body.StartsWith("{", StringComparison.Ordinal))
             {
-                return JsonSerializer.Deserialize<Version>(body, JsonOptions.Default);
+                var json = body.Substring(0, body.LastIndexOf('}') + 1);
+                return JsonSerializer.Deserialize<Version>(json, JsonOptions.Default);
             }
 
             return Version.TryParse(body, out var version) ? version : null;
@@ -249,7 +251,11 @@ namespace Toxiproxy.Client
         /// </summary>
         internal async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null, CancellationToken cancellationToken = default)
         {
-            using var request = new HttpRequestMessage(method, $"{BaseUrl}{path}") { Content = content };
+            using var request = new HttpRequestMessage(method, $"{BaseUrl}{path}") 
+            { 
+                Content = content 
+            };
+
             if (_authToken.Length > 0)
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _authToken);
