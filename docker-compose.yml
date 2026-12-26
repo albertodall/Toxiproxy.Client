@@ -25,3 +25,23 @@ services:
     ports:
       - "8574:8474"   # Toxiproxy API
       - "8766-8776:8766-8776" # Proxy ports
+
+  toxiproxy-121:
+    build:
+      context: test/legacy-toxiproxy
+      args:
+        URL: https://github.com/Shopify/toxiproxy/releases/download/v1.2.1/toxiproxy-linux-amd64
+        SHA256: 5dcac7eee939548ceafa01f182ade74ea5cd25312b6244dba04cd25ba6f933e3
+    container_name: toxiproxy-121
+    ports:
+      - "8512:8474"   # Toxiproxy API
+
+  toxiproxy-200:
+    build:
+      context: test/legacy-toxiproxy
+      args:
+        URL: https://github.com/Shopify/toxiproxy/releases/download/v2.0.0/toxiproxy-server-linux-amd64
+        SHA256: db8f76441981d41ec34a5eb95401351ac6154e7afa25b4c85f9acce6bfcc6eb6
+    container_name: toxiproxy-200
+    ports:
+      - "8520:8474"   # Toxiproxy API

@@ -60,8 +60,7 @@ namespace Toxiproxy.Client
                 var response = await client.SendAsync(HttpMethod.Get, "/version", cancellationToken: cancellationToken);
                 response.EnsureSuccessStatusCode();
 
-                var json = await response.Content.ReadAsStringAsync();
-                var serverVersion = JsonSerializer.Deserialize<Version>(json, JsonOptions.Default);
+                var serverVersion = ParseServerVersion(await response.Content.ReadAsStringAsync());
 
                 client.ServerVersion = (serverVersion, MinimumSupportedVersion) switch
                 {
@@ -232,7 +231,22 @@ namespace Toxiproxy.Client
             }
         }
 
-        // The token is set per request because the HttpClient is shared by all instances.
+        /// <summary>
+        /// Parses the version returned by the server: servers below 2.6.0 send plain text instead of JSON.
+        /// </summary>
+        private static Version? ParseServerVersion(string body)
+        {
+            if (body.StartsWith("{", StringComparison.Ordinal))
+            {
+                return JsonSerializer.Deserialize<Version>(body, JsonOptions.Default);
+            }
+
+            return Version.TryParse(body, out var version) ? version : null;
+        }
+
+        /// <summary>
+        /// Sends a request to the server. The token is set per request because the HttpClient is shared by all instances.
+        /// </summary>
         internal async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, HttpContent? content = null, CancellationToken cancellationToken = default)
         {
             using var request = new HttpRequestMessage(method, $"{BaseUrl}{path}") { Content = content };
