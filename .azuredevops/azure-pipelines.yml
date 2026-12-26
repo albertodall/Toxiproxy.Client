@@ -190,3 +190,36 @@ stages:
                 --api-key $(NuGetApiKey) 
                 --skip-duplicate
 
+- stage: GitHubRelease
+  displayName: 'Create GitHub release'
+  dependsOn:
+  - Build
+  - PublishRelease
+  condition: |
+    and(
+      succeeded(),
+      startsWith(variables['Build.SourceBranch'], 'refs/tags/v'),
+      eq(dependencies.Build.outputs['BuildJob.CalculatePackageVersion.IsPreview'], 'false')
+    )
+  jobs:
+  - job: CreateRelease
+    displayName: 'Create GitHub release'
+    steps:
+    - checkout: none
+
+    - download: current
+      artifact: NuGetPackage
+      displayName: 'Download artifacts'
+
+    - task: GitHubRelease@1
+      displayName: 'Create GitHub release'
+      inputs:
+        gitHubConnection: 'albertodall'
+        repositoryName: '$(Build.Repository.Name)'
+        action: 'create'
+        target: '$(Build.SourceVersion)'
+        tagSource: 'userSpecifiedTag'
+        tag: '$(Build.SourceBranchName)'
+        title: '$(Build.SourceBranchName)'
+        assets: '$(Pipeline.Workspace)/NuGetPackage/*.nupkg'
+        addChangeLog: true
